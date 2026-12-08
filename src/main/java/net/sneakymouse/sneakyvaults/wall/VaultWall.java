@@ -237,8 +237,17 @@ public final class VaultWall implements Listener {
     /** The price this player pays now for a chest that has one, after their discount. */
     public Money priceFor(Player player, WallChest chest) {
         WallChest.Price price = Objects.requireNonNull(chest.price(), "chest without a price");
-        double discount = variables != null && config.discountVariable() != null ? variables.get(player, config.discountVariable()) : 0;
-        return price.after(discount);
+        return price.after(discount(player));
+    }
+
+    /** The amount of the chest's own coin this player pays now for a chest that has one, after their discount. */
+    public long amountFor(Player player, WallChest chest) {
+        return Objects.requireNonNull(chest.price(), "chest without a price").amountAfter(discount(player));
+    }
+
+    /** This player's discount in percent (see {@link WallRules#price}). */
+    private double discount(Player player) {
+        return variables != null && config.discountVariable() != null ? variables.get(player, config.discountVariable()) : 0;
     }
 
     private void offer(Player player, WallChest chest) {
@@ -246,10 +255,12 @@ public final class VaultWall implements Listener {
         BuyMenu holder = new BuyMenu(chest, menu.confirm().slot(), menu.cancel().slot());
         Inventory inventory = Bukkit.createInventory(holder, 9, TextUtility.INSTANCE.convertToComponent(menu.title()));
         holder.setInventory(inventory);
-        String price = priceFor(player, chest).longForm();
-        if(menu.background().slot() >= 0) inventory.setItem(menu.background().slot(), item(menu.background(), price));
-        inventory.setItem(menu.confirm().slot(), item(menu.confirm(), price));
-        inventory.setItem(menu.cancel().slot(), item(menu.cancel(), price));
+        // Shown in the chest's own coin, as the config writes it ("100 Pennies"), not as the economy would write the sum.
+        String price = Long.toString(amountFor(player, chest));
+        String currency = Objects.requireNonNull(chest.price()).label();
+        if(menu.background().slot() >= 0) inventory.setItem(menu.background().slot(), item(menu.background(), price, currency));
+        inventory.setItem(menu.confirm().slot(), item(menu.confirm(), price, currency));
+        inventory.setItem(menu.cancel().slot(), item(menu.cancel(), price, currency));
         play(player, config.openSound());
         player.openInventory(inventory);
     }
@@ -389,7 +400,7 @@ public final class VaultWall implements Listener {
         Toasts.show(player, text, material, key(icon.itemModel()));
     }
 
-    private static ItemStack item(WallConfig.MenuItem spec, String price) {
+    private static ItemStack item(WallConfig.MenuItem spec, String price, String currency) {
         Material material = Material.matchMaterial(spec.icon().material());
         if(material == null || !material.isItem() || material.isAir()) material = Material.PAPER;
         ItemStack item = new ItemStack(material);
@@ -399,17 +410,17 @@ public final class VaultWall implements Listener {
         if(spec.name().isEmpty() && spec.lore().isEmpty()) {
             meta.setHideTooltip(true);
         } else {
-            meta.displayName(text(spec.name(), price));
+            meta.displayName(text(spec.name(), price, currency));
             List<Component> lore = new ArrayList<>();
-            for(String line : spec.lore()) lore.add(text(line, price));
+            for(String line : spec.lore()) lore.add(text(line, price, currency));
             meta.lore(lore);
         }
         item.setItemMeta(meta);
         return item;
     }
 
-    private static Component text(String line, String price) {
-        return TextUtility.INSTANCE.convertToComponent(line.replace("{price}", price))
+    private static Component text(String line, String price, String currency) {
+        return TextUtility.INSTANCE.convertToComponent(line.replace("{price}", price).replace("{currency}", currency))
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 

@@ -24,14 +24,20 @@ public record WallChest(
 ) {
 
     /**
-     * A one-off purchase: {@code count} of one unit of a currency ({@code unit} is what one is worth, 1 silver), paid
-     * through the economy.
+     * A one-off purchase of {@code amount} of one coin, paid through the economy. {@code currency} is the name the
+     * config gives the coin ({@code bankPenny}), {@code label} names it in the menu ("Pennies"), and {@code unit} is
+     * what one of it is worth.
      */
-    public record Price(Money unit, long count) {
+    public record Price(String currency, long amount, String label, Money unit) {
 
-        /** The price after a discount in percent, applied to the count of the unit as the old wall did (see {@link WallRules#price}). */
+        /** The amount of the coin after a discount in percent, rounded up in the coin as the old wall did (see {@link WallRules#price}). */
+        public long amountAfter(double discountPercent) {
+            return WallRules.price(amount, discountPercent);
+        }
+
+        /** What is charged after a discount in percent: {@link #amountAfter} of the coin. */
         public Money after(double discountPercent) {
-            return unit.times(WallRules.price(count, discountPercent));
+            return unit.times(amountAfter(discountPercent));
         }
     }
 

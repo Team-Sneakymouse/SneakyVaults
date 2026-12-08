@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class WallRulesTest {
 
-    private static final WallChest.Price PRICE = new WallChest.Price(FakeEconomy.COIN.amount(1), 100);
+    private static final WallChest.Price PRICE = new WallChest.Price("bankPenny", 100, "Pennies", FakeEconomy.COIN.amount(1));
     private static final WallChest.Requirement SKILL = new WallChest.Requirement("skillExistingTier7A", 3, "");
 
     private static WallChest chest(WallChest.Price price, WallChest.Requirement requires, boolean existingOnly) {
@@ -71,11 +71,19 @@ class WallRulesTest {
     /** The discount rounds up to a whole unit of the chest's price, as it did when the price was paid in that unit. */
     @Test
     void discountRoundsUpInTheChestsUnit() {
-        WallChest.Price oneGold = new WallChest.Price(FakeEconomy.COIN.amount(2500), 1);
+        WallChest.Price oneGold = new WallChest.Price("bankGold", 1, "Gold", FakeEconomy.COIN.amount(2500));
         assertEquals(FakeEconomy.COIN.amount(2500), oneGold.after(50));
-        WallChest.Price silver25 = new WallChest.Price(FakeEconomy.COIN.amount(50), 25);
+        WallChest.Price silver25 = new WallChest.Price("bankSilver", 25, "Silver", FakeEconomy.COIN.amount(50));
         assertEquals(FakeEconomy.COIN.amount(22 * 50), silver25.after(15)); // 21.25 silver rounds up to 22
         assertEquals(FakeEconomy.COIN.amount(0), silver25.after(100));
+    }
+
+    /** The menu shows the amount of the chest's own coin after the discount ("22 Silver"), not the sum in other coins. */
+    @Test
+    void shownAmountIsInTheChestsOwnCoin() {
+        assertEquals(100, PRICE.amountAfter(0));
+        WallChest.Price silver25 = new WallChest.Price("bankSilver", 25, "Silver", FakeEconomy.COIN.amount(50));
+        assertEquals(22, silver25.amountAfter(15));
     }
 
     @Test

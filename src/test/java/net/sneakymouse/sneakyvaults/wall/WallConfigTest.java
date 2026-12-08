@@ -59,6 +59,12 @@ class WallConfigTest {
         assertEquals(coin(2500), wall.chests().get("gold-1").price().after(0));
         assertEquals(coin(55555L * 2500), wall.chests().get("gold-8").price().after(0));
         assertEquals(28, wall.chests().get("gold-8").vault());
+        // Written and shown as the bank-variable wall had them: the chest's own amount and coin name.
+        assertEquals("bankPenny", penny1.price().currency());
+        assertEquals(100, penny1.price().amount());
+        assertEquals("Pennies", penny1.price().label());
+        assertEquals("Silver", wall.chests().get("silver-1").price().label());
+        assertEquals("Gold", wall.chests().get("gold-1").price().label());
 
         WallChest skill6 = wall.chests().get("skill-6");
         assertEquals(36, skill6.vault());
@@ -83,11 +89,11 @@ class WallConfigTest {
                   zeroVault: { location: 'world,1,2,4', vault: 0 }
                   sameSpot: { location: 'world,1,2,3', vault: 4 }
                   sameVault: { location: 'world,9,9,9', vault: 1 }
-                  priceNoFlag: { location: 'world,1,2,5', vault: 5, price: { unit: penny, amount: 10 } }
+                  priceNoFlag: { location: 'world,1,2,5', vault: 5, price: { currency: bankPenny, amount: 10 } }
                   flagNoPrice: { location: 'world,1,2,6', vault: 6, owned_variable: x }
-                  paidExisting: { location: 'world,1,2,7', vault: 7, owned_variable: x, existing_only: true, price: { unit: penny, amount: 1 } }
-                  oldCurrency: { location: 'world,1,2,9', vault: 9, owned_variable: y, price: { currency: bankPenny, amount: 1 } }
-                  unknownUnit: { location: 'world,1,2,10', vault: 10, owned_variable: z, price: { unit: dragoncoin, amount: 1 } }
+                  paidExisting: { location: 'world,1,2,7', vault: 7, owned_variable: x, existing_only: true, price: { currency: bankPenny, amount: 1 } }
+                  noCurrency: { location: 'world,1,2,9', vault: 9, owned_variable: y, price: { amount: 1 } }
+                  unknownCurrency: { location: 'world,1,2,10', vault: 10, owned_variable: z, price: { currency: bankDragon, amount: 1 } }
                   noRequirementVar: { location: 'world,1,2,8', vault: 8, requires: { min: 2 } }
                 """);
         assertEquals(Set.of("ok"), wall.chests().keySet());
@@ -115,6 +121,21 @@ class WallConfigTest {
                 """);
         assertEquals(new WallChest.Requirement("v", 1, "need it"), wall.chests().get("a").requires());
         assertEquals(new WallChest.Requirement("v", 4, "own"), wall.chests().get("b").requires());
+    }
+
+    /** A vault-wall.yml written for the bank-variable wall keeps every priced chest. */
+    @Test
+    void readsThePriceFormOfTheBankVariableWall() throws Exception {
+        WallConfig wall = parse("""
+                chests:
+                  p: { location: 'world,1,1,1', vault: 1, owned_variable: a, price: { currency: bankPenny, amount: 100, label: Pennies } }
+                  s: { location: 'world,1,1,2', vault: 2, owned_variable: b, price: { currency: bankSilver, amount: 25 } }
+                  g: { location: 'world,1,1,3', vault: 3, owned_variable: c, price: { currency: bankGold, amount: 1, label: Gold } }
+                """);
+        assertEquals(java.util.List.of(), wall.errors());
+        assertEquals(new WallChest.Price("bankPenny", 100, "Pennies", coin(1)), wall.chests().get("p").price());
+        assertEquals(new WallChest.Price("bankSilver", 25, "bankSilver", coin(50)), wall.chests().get("s").price());
+        assertEquals(new WallChest.Price("bankGold", 1, "Gold", coin(2500)), wall.chests().get("g").price());
     }
 
     @Test

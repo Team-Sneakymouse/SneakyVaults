@@ -64,12 +64,12 @@ public class CommandVaultWall extends CommandAdminBase {
         for(WallChest chest : wall.config().chests().values()) {
             StringBuilder line = new StringBuilder("&e" + chest.id() + " &7vault " + chest.vault() + " at "
                     + chest.world() + " " + chest.x() + " " + chest.y() + " " + chest.z());
-            if(chest.price() != null) line.append(" &7price ").append(chest.price().after(0).longForm());
+            if(chest.price() != null) line.append(" &7price ").append(chest.price().amount()).append(' ').append(chest.price().currency());
             if(chest.requires() != null) line.append(" &7needs ").append(chest.requires().variable()).append(" >= ").append(chest.requires().min());
             if(chest.existingOnly()) line.append(" &7existing only");
             if(target != null && chest.price() != null) {
                 line.append(wall.isOwned(target, chest) ? " &aowned" : " &cnot owned")
-                        .append(" &7(pays ").append(wall.priceFor(target, chest).longForm()).append(')');
+                        .append(" &7(pays ").append(wall.amountFor(target, chest)).append(')');
             }
             send(sender, line.toString());
         }

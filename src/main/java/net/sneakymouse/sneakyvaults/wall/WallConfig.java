@@ -35,10 +35,21 @@ public record WallConfig(
     /** {@code itemModel} is a namespaced {@code item_model} id, or null for the material's own look. */
     public record Icon(String material, @Nullable String itemModel) {}
 
-    /** {@code slot} is -1 for an item that is left out. Lore lines may use {price}. */
+    /** {@code slot} is -1 for an item that is left out. Lore lines may use {price} and {currency}. */
     public record MenuItem(int slot, Icon icon, String name, List<String> lore) {}
 
     public record Menu(String title, MenuItem background, MenuItem confirm, MenuItem cancel) {}
+
+    /** The coin a price's {@code currency} names (the bank variables it was paid from before) -> the economy's unit id. */
+    static final Map<String, String> COINS = orderedCoins();
+
+    private static Map<String, String> orderedCoins() {
+        Map<String, String> coins = new LinkedHashMap<>();
+        coins.put("bankPenny", "penny");
+        coins.put("bankSilver", "silver");
+        coins.put("bankGold", "gold");
+        return Collections.unmodifiableMap(coins);
+    }
 
     /** What a count of a unit is worth: the economy's {@code Currencies::price}. */
     @FunctionalInterface
@@ -79,7 +90,7 @@ public record WallConfig(
                 menuSection.getString("title", "&6Buy Vault?"),
                 menuItem(section(menuSection, "background"), -1, "AIR", "", List.of()),
                 menuItem(section(menuSection, "confirm"), 3, "LIME_STAINED_GLASS_PANE", "&aUnlock Vault?",
-                        List.of("&eRequires &6{price}&e!", "&ePaid from carried coins, then your wallet.")),
+                        List.of("&eRequires &6{price} {currency}&e!", "&eMoney must be in bank!")),
                 menuItem(section(menuSection, "cancel"), 5, "RED_STAINED_GLASS_PANE", "&cNo", List.of())
         );
         if(menu.confirm().slot() < 0 || menu.cancel().slot() < 0 || menu.confirm().slot() == menu.cancel().slot()) {
@@ -143,21 +154,22 @@ public record WallConfig(
         String owned = blankToNull(c.getString("owned_variable"));
         ConfigurationSection p = c.getConfigurationSection("price");
         if(p != null) {
-            if(p.contains("currency"))
-                throw new IllegalArgumentException("price.currency (a bank variable) is gone: give price.unit (penny, silver or gold) instead");
-            String unit = blankToNull(p.getString("unit"));
+            String currency = blankToNull(p.getString("currency"));
             long amount = p.getLong("amount", -1);
-            if(unit == null) throw new IllegalArgumentException("price needs a unit (penny, silver or gold)");
+            if(currency == null) throw new IllegalArgumentException("price needs a currency variable");
             if(amount < 0) throw new IllegalArgumentException("price needs an amount of 0 or more");
             if(amount > Long.MAX_VALUE / 100) throw new IllegalArgumentException("price amount is too large");
             if(owned == null) throw new IllegalArgumentException("a chest with a price needs owned_variable");
-            Money one = units.price(unit, 1).orElseThrow(() -> new IllegalArgumentException("price unit '" + unit + "' is no unit of the economy"));
+            String unit = COINS.get(currency);
+            if(unit == null)
+                throw new IllegalArgumentException("price currency '" + currency + "' is not one of " + String.join(", ", COINS.keySet()));
+            Money one = units.price(unit, 1).orElseThrow(() -> new IllegalArgumentException("the economy has no unit '" + unit + "'"));
             try {
                 one.times(amount);
             } catch(ArithmeticException e) {
                 throw new IllegalArgumentException("price amount is too large");
             }
-            price = new WallChest.Price(one, amount);
+            price = new WallChest.Price(currency, amount, p.getString("label", currency), one);
         } else if(owned != null) {
             throw new IllegalArgumentException("owned_variable without a price");
         }
