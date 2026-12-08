@@ -151,7 +151,7 @@ public class SneakyVaults extends JavaPlugin {
         if(characters)
             getServer().getPluginManager().registerEvents(new CharacterHook(), this);
 
-        // The vault wall keeps its ownership flags and bank balances in SneakyVariables; without it the wall stays off.
+        // The vault wall keeps its ownership flags in SneakyVariables; without it the wall stays off.
         boolean variables = getServer().getPluginManager().isPluginEnabled("SneakyVariables");
         vaultWall = new VaultWall(this, variables ? SneakyVariablesAccess.create(this) : null);
         getServer().getPluginManager().registerEvents(vaultWall, this);

@@ -55,11 +55,6 @@ public final class SneakyVariablesAccess implements WallVariables {
     }
 
     @Override
-    public double add(Player player, String name, double delta) {
-        return SneakyVariables.api().player(player).add(name, delta);
-    }
-
-    @Override
     public void set(Player player, String name, double value) {
         SneakyVariables.api().player(player).setNumber(name, value);
     }

@@ -1,5 +1,6 @@
 package net.sneakymouse.sneakyvaults.wall;
 
+import com.sneakyeconomy.api.money.Money;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The contents of {@code vault-wall.yml}. {@link #parse} skips invalid chests and lists why in {@link #errors()}.
@@ -33,12 +35,24 @@ public record WallConfig(
     /** {@code itemModel} is a namespaced {@code item_model} id, or null for the material's own look. */
     public record Icon(String material, @Nullable String itemModel) {}
 
-    /** {@code slot} is -1 for an item that is left out. Lore lines may use {price} and {currency}. */
+    /** {@code slot} is -1 for an item that is left out. Lore lines may use {price}. */
     public record MenuItem(int slot, Icon icon, String name, List<String> lore) {}
 
     public record Menu(String title, MenuItem background, MenuItem confirm, MenuItem cancel) {}
 
-    public static WallConfig parse(@Nullable ConfigurationSection root) {
+    /** What a count of a unit is worth: the economy's {@code Currencies::price}. */
+    @FunctionalInterface
+    public interface Units {
+        Optional<Money> price(String unitId, long count);
+    }
+
+    /** No chests, switched off. */
+    public static WallConfig empty() {
+        return parse(null, (unit, count) -> Optional.empty());
+    }
+
+    /** @param units Turns a chest's price unit into money (the economy's currencies). */
+    public static WallConfig parse(@Nullable ConfigurationSection root, Units units) {
         if(root == null) root = new org.bukkit.configuration.MemoryConfiguration();
         List<String> errors = new ArrayList<>();
 
@@ -50,7 +64,7 @@ public record WallConfig(
                 m.getString("requirement", "&7You can't open this &6Vault &7yet."),
                 m.getString("not_available", "&7This &6Vault &7isn't available yet."),
                 m.getString("missing", "&cCould not find your player vault!"),
-                m.getString("not_loaded", "&cYour bank is still loading. Try again in a moment.")
+                m.getString("not_loaded", "&cYour vaults are still loading. Try again in a moment.")
         );
 
         ConfigurationSection s = section(root, "sounds");
@@ -65,7 +79,7 @@ public record WallConfig(
                 menuSection.getString("title", "&6Buy Vault?"),
                 menuItem(section(menuSection, "background"), -1, "AIR", "", List.of()),
                 menuItem(section(menuSection, "confirm"), 3, "LIME_STAINED_GLASS_PANE", "&aUnlock Vault?",
-                        List.of("&eRequires &6{price} {currency}&e!", "&eMoney must be in bank!")),
+                        List.of("&eRequires &6{price}&e!", "&ePaid from carried coins, then your wallet.")),
                 menuItem(section(menuSection, "cancel"), 5, "RED_STAINED_GLASS_PANE", "&cNo", List.of())
         );
         if(menu.confirm().slot() < 0 || menu.cancel().slot() < 0 || menu.confirm().slot() == menu.cancel().slot()) {
@@ -87,7 +101,7 @@ public record WallConfig(
                     continue;
                 }
                 try {
-                    WallChest chest = chest(id, c, messages.requirement());
+                    WallChest chest = chest(id, c, messages.requirement(), units);
                     String where = chest.world() + "," + chest.x() + "," + chest.y() + "," + chest.z();
                     String other = byLocation.putIfAbsent(where, id);
                     if(other != null) throw new IllegalArgumentException("same location as " + other);
@@ -107,7 +121,7 @@ public record WallConfig(
                 messages, open, buy, fail, toastIcon, menu, List.copyOf(errors));
     }
 
-    private static WallChest chest(String id, ConfigurationSection c, String defaultRequirementMessage) {
+    private static WallChest chest(String id, ConfigurationSection c, String defaultRequirementMessage, Units units) {
         String location = c.getString("location");
         if(location == null) throw new IllegalArgumentException("no location");
         String[] parts = location.split(",");
@@ -129,13 +143,21 @@ public record WallConfig(
         String owned = blankToNull(c.getString("owned_variable"));
         ConfigurationSection p = c.getConfigurationSection("price");
         if(p != null) {
-            String currency = blankToNull(p.getString("currency"));
+            if(p.contains("currency"))
+                throw new IllegalArgumentException("price.currency (a bank variable) is gone: give price.unit (penny, silver or gold) instead");
+            String unit = blankToNull(p.getString("unit"));
             long amount = p.getLong("amount", -1);
-            if(currency == null) throw new IllegalArgumentException("price needs a currency variable");
+            if(unit == null) throw new IllegalArgumentException("price needs a unit (penny, silver or gold)");
             if(amount < 0) throw new IllegalArgumentException("price needs an amount of 0 or more");
             if(amount > Long.MAX_VALUE / 100) throw new IllegalArgumentException("price amount is too large");
             if(owned == null) throw new IllegalArgumentException("a chest with a price needs owned_variable");
-            price = new WallChest.Price(currency, amount, p.getString("label", currency));
+            Money one = units.price(unit, 1).orElseThrow(() -> new IllegalArgumentException("price unit '" + unit + "' is no unit of the economy"));
+            try {
+                one.times(amount);
+            } catch(ArithmeticException e) {
+                throw new IllegalArgumentException("price amount is too large");
+            }
+            price = new WallChest.Price(one, amount);
         } else if(owned != null) {
             throw new IllegalArgumentException("owned_variable without a price");
         }

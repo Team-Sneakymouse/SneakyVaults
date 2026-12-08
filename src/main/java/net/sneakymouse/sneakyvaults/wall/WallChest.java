@@ -1,5 +1,6 @@
 package net.sneakymouse.sneakyvaults.wall;
 
+import com.sneakyeconomy.api.money.Money;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,8 +23,17 @@ public record WallChest(
         boolean existingOnly
 ) {
 
-    /** A one-off purchase from a bank variable. {@code label} names the currency in the menu ("Pennies"). */
-    public record Price(String currency, long amount, String label) {}
+    /**
+     * A one-off purchase: {@code count} of one unit of a currency ({@code unit} is what one is worth, 1 silver), paid
+     * through the economy.
+     */
+    public record Price(Money unit, long count) {
+
+        /** The price after a discount in percent, applied to the count of the unit as the old wall did (see {@link WallRules#price}). */
+        public Money after(double discountPercent) {
+            return unit.times(WallRules.price(count, discountPercent));
+        }
+    }
 
     /** A variable the player needs at {@code min} or more. {@code message} is shown when they don't. */
     public record Requirement(String variable, double min, String message) {}

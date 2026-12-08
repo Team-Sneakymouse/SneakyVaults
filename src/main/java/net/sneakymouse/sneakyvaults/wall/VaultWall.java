@@ -1,5 +1,7 @@
 package net.sneakymouse.sneakyvaults.wall;
 
+import com.sneakyeconomy.api.SneakyEconomy;
+import com.sneakyeconomy.api.money.Money;
 import com.sneakyutils.SneakyUtils;
 import com.sneakyutils.triggers.BlockKey;
 import com.sneakyutils.triggers.ClickOptions;
@@ -35,15 +37,18 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
 /**
  * The bank's vault wall (was MagicSpells {@code spells-city-vaults.yml}): right-clicking a configured block opens a
- * global vault, offers it for sale, or says what is missing. Configured in {@code vault-wall.yml}; ownership and
- * bank balances are SneakyVariables player variables. Server thread only.
+ * global vault, offers it for sale, or says what is missing. Configured in {@code vault-wall.yml}; ownership is kept
+ * in SneakyVariables player variables, and a vault is paid for through the economy ({@link VaultPurchase}). Server
+ * thread only.
  */
 public final class VaultWall implements Listener {
 
@@ -52,10 +57,16 @@ public final class VaultWall implements Listener {
     private static final long REQUIREMENT_MESSAGE_COOLDOWN_MS = 3000;
     private static final long OPEN_AFTER_BUY_TICKS = 5;
 
+    private static final String REFUSED = "&cYour payment could not be taken right now. Nothing was paid; try again later.";
+    private static final String NO_CHARACTER = "&cYou need to play a character to buy a vault.";
+    private static final String NOT_GRANTED = "&cYour vault could not be unlocked. Your payment is being given back.";
+    private static final String REFUNDED = "&aYour payment for the vault is back in your wallet.";
+    private static final String REFUND_FAILED = "&cYour payment for the vault could not be given back. Please tell staff.";
+
     private final SneakyVaults plugin;
     /** Null while SneakyVariables isn't enabled: then the wall stays off. */
     private final @Nullable WallVariables variables;
-    private WallConfig config = WallConfig.parse(null);
+    private WallConfig config = WallConfig.empty();
     private final List<Subscription> subscriptions = new ArrayList<>();
     private final Map<Player, Long> lastRequirementMessage = new WeakHashMap<>();
     /** Bumped on every reload so a slow read can't apply after a newer one. */
@@ -79,11 +90,16 @@ public final class VaultWall implements Listener {
     /** On enable: read {@link #FILE} (writing the default first if missing) and apply it. */
     public void loadNow() {
         try {
-            apply(read());
-        } catch(IOException e) {
+            apply(read(units()));
+        } catch(IOException | RuntimeException e) {
             SneakyVaults.LOGGER.log(Level.SEVERE, FILE + " could not be read; the vault wall is off.", e);
-            apply(WallConfig.parse(null));
+            apply(WallConfig.empty());
         }
+    }
+
+    /** Server thread: the economy's units, which turn a chest's price into money. Throws while the economy is off. */
+    private static WallConfig.Units units() {
+        return SneakyEconomy.currencies()::price;
     }
 
     /**
@@ -93,7 +109,14 @@ public final class VaultWall implements Listener {
     public CompletableFuture<List<String>> reload() {
         long mine = ++generation;
         CompletableFuture<List<String>> done = new CompletableFuture<>();
-        plugin.persistence.submit(this::read).whenComplete((parsed, error) -> plugin.serverThread.execute(() -> {
+        WallConfig.Units units;
+        try {
+            units = units();
+        } catch(RuntimeException e) {
+            done.complete(List.of("The economy is not enabled (" + e.getMessage() + "); kept the previous settings."));
+            return done;
+        }
+        plugin.persistence.submit(() -> read(units)).whenComplete((parsed, error) -> plugin.serverThread.execute(() -> {
             if(mine != generation) {
                 done.complete(List.of("A newer reload replaced this one."));
                 return;
@@ -109,7 +132,7 @@ public final class VaultWall implements Listener {
     }
 
     /** IO thread or enable. */
-    private WallConfig read() throws IOException {
+    private WallConfig read(WallConfig.Units units) throws IOException {
         File file = new File(plugin.getDataFolder(), FILE);
         if(!file.exists()) {
             try(InputStream resource = plugin.getResource(FILE)) {
@@ -117,7 +140,7 @@ public final class VaultWall implements Listener {
                 AtomicYamlFiles.saveResource(resource, file.toPath());
             }
         }
-        return WallConfig.parse(AtomicYamlFiles.load(file));
+        return WallConfig.parse(AtomicYamlFiles.load(file), units);
     }
 
     /** Server thread: replace the settings, variable definitions and click subscriptions. */
@@ -136,7 +159,6 @@ public final class VaultWall implements Listener {
                 if(chest.ownedVariable() != null) owned.add(chest.ownedVariable());
                 if(chest.requires() != null) readOnly.add(chest.requires().variable());
             }
-            // Currencies belong to the bank: not defined here, only checked when spent.
             variables.define(owned, readOnly);
 
             if(parsed.enabled()) subscribe(parsed, problems);
@@ -212,11 +234,11 @@ public final class VaultWall implements Listener {
         PlayerVaultOpener.open(player, chest.vault(), existingOnly, p -> true, missing);
     }
 
-    /** The price this player pays for the chest now. */
-    public long priceFor(Player player, WallChest chest) {
-        if(chest.price() == null) return 0;
+    /** The price this player pays now for a chest that has one, after their discount. */
+    public Money priceFor(Player player, WallChest chest) {
+        WallChest.Price price = Objects.requireNonNull(chest.price(), "chest without a price");
         double discount = variables != null && config.discountVariable() != null ? variables.get(player, config.discountVariable()) : 0;
-        return WallRules.price(chest.price().amount(), discount);
+        return price.after(discount);
     }
 
     private void offer(Player player, WallChest chest) {
@@ -224,11 +246,10 @@ public final class VaultWall implements Listener {
         BuyMenu holder = new BuyMenu(chest, menu.confirm().slot(), menu.cancel().slot());
         Inventory inventory = Bukkit.createInventory(holder, 9, TextUtility.INSTANCE.convertToComponent(menu.title()));
         holder.setInventory(inventory);
-        String price = Long.toString(priceFor(player, chest));
-        String currency = chest.price() != null ? chest.price().label() : "";
-        if(menu.background().slot() >= 0) inventory.setItem(menu.background().slot(), item(menu.background(), price, currency));
-        inventory.setItem(menu.confirm().slot(), item(menu.confirm(), price, currency));
-        inventory.setItem(menu.cancel().slot(), item(menu.cancel(), price, currency));
+        String price = priceFor(player, chest).longForm();
+        if(menu.background().slot() >= 0) inventory.setItem(menu.background().slot(), item(menu.background(), price));
+        inventory.setItem(menu.confirm().slot(), item(menu.confirm(), price));
+        inventory.setItem(menu.cancel().slot(), item(menu.cancel(), price));
         play(player, config.openSound());
         player.openInventory(inventory);
     }
@@ -264,28 +285,74 @@ public final class VaultWall implements Listener {
             open(player, chest, false);
             return;
         }
-        String currency = chest.price().currency();
-        if(!variables.isLoaded(player) || !variables.isDefined(currency) || !variables.isDefined(chest.ownedVariable())) {
-            if(!variables.isDefined(currency))
-                SneakyVaults.LOGGER.warning(FILE + ": currency variable '" + currency + "' of chest " + chest.id() + " is not defined by any plugin.");
+        String owned = chest.ownedVariable();
+        // Until the flag can be written, a purchase would be paid for and then given back: don't start one.
+        if(!variables.isLoaded(player) || !variables.isDefined(owned)) {
             play(player, config.failSound());
-            player.sendMessage(TextUtility.INSTANCE.convertToComponent(config.messages().notLoaded()));
+            send(player, config.messages().notLoaded());
             return;
         }
-        long price = priceFor(player, chest);
-        if(variables.get(player, currency) < price) {
-            play(player, config.failSound());
-            toast(player, config.messages().tooPoor());
-            return;
+        Money price = priceFor(player, chest);
+        // All of this runs on the server thread in one go, so nothing can buy the same vault in between.
+        VaultPurchase.Outcome outcome = VaultPurchase.buy(SneakyEconomy::counter, player.getUniqueId(), price, () -> {
+            variables.set(player, owned, 1);
+            return variables.get(player, owned) >= 1;
+        });
+        String who = player.getName() + " (" + player.getUniqueId() + ")";
+        String what = "vault " + chest.vault() + " (" + chest.id() + ") for " + price.longForm();
+        switch(outcome) {
+            case VaultPurchase.Outcome.Bought b -> {
+                SneakyVaults.LOGGER.info(who + " bought " + what);
+                play(player, config.buySound());
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if(player.isConnected()) open(player, chest, false);
+                }, OPEN_AFTER_BUY_TICKS);
+            }
+            case VaultPurchase.Outcome.Short s -> {
+                play(player, config.failSound());
+                toast(player, config.messages().tooPoor());
+            }
+            case VaultPurchase.Outcome.Refused r -> {
+                SneakyVaults.LOGGER.warning("The economy refused " + who + " buying " + what + ": " + r.why());
+                play(player, config.failSound());
+                send(player, REFUSED);
+            }
+            case VaultPurchase.Outcome.NoCharacter n -> {
+                play(player, config.failSound());
+                send(player, NO_CHARACTER);
+            }
+            case VaultPurchase.Outcome.Failed f -> {
+                SneakyVaults.LOGGER.log(Level.WARNING, "Could not charge " + who + " for " + what, f.error());
+                play(player, config.failSound());
+                send(player, REFUSED);
+            }
+            case VaultPurchase.Outcome.NotGranted n -> notGranted(player, who, what, n);
         }
-        variables.add(player, currency, -price);
-        variables.set(player, chest.ownedVariable(), 1);
-        SneakyVaults.LOGGER.info(player.getName() + " (" + player.getUniqueId() + ") bought vault " + chest.vault()
-                + " (" + chest.id() + ") for " + price + " " + currency);
-        play(player, config.buySound());
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if(player.isConnected()) open(player, chest, false);
-        }, OPEN_AFTER_BUY_TICKS);
+    }
+
+    /** Paid, but the ownership flag didn't take: the vault stays unbought and the payment goes back (as wallet money). */
+    private void notGranted(Player player, String who, String what, VaultPurchase.Outcome.NotGranted n) {
+        SneakyVaults.LOGGER.log(Level.WARNING, "Paid, but could not grant " + who + " " + what + "; refunding", n.error());
+        play(player, config.failSound());
+        send(player, NOT_GRANTED);
+        if(n.refund().isEmpty()) return; // a price of zero: nothing was taken
+        UUID id = player.getUniqueId();
+        n.refund().get().whenComplete((posted, error) -> plugin.serverThread.execute(() -> {
+            Player here = Bukkit.getPlayer(id);
+            boolean online = here != null && here.isConnected();
+            if(error == null && posted.ok()) {
+                SneakyVaults.LOGGER.info("Refunded " + who + " " + what);
+                if(online) send(here, REFUNDED);
+                return;
+            }
+            SneakyVaults.LOGGER.log(Level.SEVERE, "Refunding " + who + " " + what + " failed: " + (error != null ? "" : posted),
+                    error != null ? PersistenceQueue.cause(error) : null);
+            if(online) send(here, REFUND_FAILED);
+        }));
+    }
+
+    private static void send(Player player, String text) {
+        player.sendMessage(TextUtility.INSTANCE.convertToComponent(text));
     }
 
     // --- Admin -------------------------------------------------------------------------------------------------
@@ -320,7 +387,7 @@ public final class VaultWall implements Listener {
         Toasts.show(player, text, material, key(icon.itemModel()));
     }
 
-    private static ItemStack item(WallConfig.MenuItem spec, String price, String currency) {
+    private static ItemStack item(WallConfig.MenuItem spec, String price) {
         Material material = Material.matchMaterial(spec.icon().material());
         if(material == null || !material.isItem() || material.isAir()) material = Material.PAPER;
         ItemStack item = new ItemStack(material);
@@ -330,17 +397,17 @@ public final class VaultWall implements Listener {
         if(spec.name().isEmpty() && spec.lore().isEmpty()) {
             meta.setHideTooltip(true);
         } else {
-            meta.displayName(text(spec.name(), price, currency));
+            meta.displayName(text(spec.name(), price));
             List<Component> lore = new ArrayList<>();
-            for(String line : spec.lore()) lore.add(text(line, price, currency));
+            for(String line : spec.lore()) lore.add(text(line, price));
             meta.lore(lore);
         }
         item.setItemMeta(meta);
         return item;
     }
 
-    private static Component text(String line, String price, String currency) {
-        return TextUtility.INSTANCE.convertToComponent(line.replace("{price}", price).replace("{currency}", currency))
+    private static Component text(String line, String price) {
+        return TextUtility.INSTANCE.convertToComponent(line.replace("{price}", price))
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 

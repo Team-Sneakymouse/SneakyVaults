@@ -6,13 +6,14 @@
 enabled: false
 
 # Price discount in percent (a whole number from 0 to 100) read from this player variable. '' for none.
-# Price paid = ceil(amount * (100 - discount) / 100), as the old Trading "Vault Discount" spell computed it.
+# Price paid = ceil(amount * (100 - discount) / 100) of the chest's unit, as the old Trading "Vault Discount" spell computed it.
 discount_variable: skillTradingTier4A
 
 # Chests, by id (used by /vaultwall grant|reset):
 #   location: world,x,y,z of the block to click
 #   vault: the global vault number it opens. Opening still needs sneakyvaults.max.<n> and sneakyvaults.slots.<size>.
-#   price: { currency: <bank variable>, amount: <number>, label: <name in the menu> }
+#   price: { unit: penny|silver|gold, amount: <number> }  that many of one coin unit of the economy,
+#     paid through SneakyEconomy: carried coins and notes first, then the wallet of the character the player wears.
 #     with owned_variable: the player variable (0/1) that remembers the purchase. SneakyVaults defines it.
 #   requires: { variable: <player variable>, min: <number>, message: <toast text> }  checked before anything else.
 #   existing_only: true  opens only a vault the player already has saved data for; nobody gets a new one.
@@ -23,124 +24,124 @@ chests:
     location: world,5017,64,5045
     vault: 1
     owned_variable: vaultPenny1
-    price: { currency: bankPenny, amount: 100, label: Pennies }
+    price: { unit: penny, amount: 100 }
   penny-2:
     location: world,5017,64,5044
     vault: 2
     owned_variable: vaultPenny2
-    price: { currency: bankPenny, amount: 1000, label: Pennies }
+    price: { unit: penny, amount: 1000 }
   penny-3:
     location: world,5017,65,5045
     vault: 3
     owned_variable: vaultPenny3
-    price: { currency: bankPenny, amount: 10000, label: Pennies }
+    price: { unit: penny, amount: 10000 }
   penny-4:
     location: world,5017,65,5044
     vault: 4
     owned_variable: vaultPenny4
-    price: { currency: bankPenny, amount: 100000, label: Pennies }
+    price: { unit: penny, amount: 100000 }
   penny-5:
     location: world,5017,66,5045
     vault: 5
     owned_variable: vaultPenny5
-    price: { currency: bankPenny, amount: 1000000, label: Pennies }
+    price: { unit: penny, amount: 1000000 }
   penny-6:
     location: world,5017,66,5044
     vault: 6
     owned_variable: vaultPenny6
-    price: { currency: bankPenny, amount: 10000000, label: Pennies }
+    price: { unit: penny, amount: 10000000 }
   penny-7:
     location: world,5017,67,5045
     vault: 7
     owned_variable: vaultPenny7
-    price: { currency: bankPenny, amount: 100000000, label: Pennies }
+    price: { unit: penny, amount: 100000000 }
   penny-8:
     location: world,5017,67,5044
     vault: 8
     owned_variable: vaultPenny8
-    price: { currency: bankPenny, amount: 1000000000, label: Pennies }
+    price: { unit: penny, amount: 1000000000 }
   # Silver
   silver-1:
     location: world,5017,64,5043
     vault: 11
     owned_variable: vaultSilver1
-    price: { currency: bankSilver, amount: 25, label: Silver }
+    price: { unit: silver, amount: 25 }
   silver-2:
     location: world,5017,64,5042
     vault: 12
     owned_variable: vaultSilver2
-    price: { currency: bankSilver, amount: 100, label: Silver }
+    price: { unit: silver, amount: 100 }
   silver-3:
     location: world,5017,65,5043
     vault: 13
     owned_variable: vaultSilver3
-    price: { currency: bankSilver, amount: 500, label: Silver }
+    price: { unit: silver, amount: 500 }
   silver-4:
     location: world,5017,65,5042
     vault: 14
     owned_variable: vaultSilver4
-    price: { currency: bankSilver, amount: 2500, label: Silver }
+    price: { unit: silver, amount: 2500 }
   silver-5:
     location: world,5017,66,5043
     vault: 15
     owned_variable: vaultSilver5
-    price: { currency: bankSilver, amount: 10000, label: Silver }
+    price: { unit: silver, amount: 10000 }
   silver-6:
     location: world,5017,66,5042
     vault: 16
     owned_variable: vaultSilver6
-    price: { currency: bankSilver, amount: 50000, label: Silver }
+    price: { unit: silver, amount: 50000 }
   silver-7:
     location: world,5017,67,5043
     vault: 17
     owned_variable: vaultSilver7
-    price: { currency: bankSilver, amount: 250000, label: Silver }
+    price: { unit: silver, amount: 250000 }
   silver-8:
     location: world,5017,67,5042
     vault: 18
     owned_variable: vaultSilver8
-    price: { currency: bankSilver, amount: 1000000, label: Silver }
+    price: { unit: silver, amount: 1000000 }
   # Gold
   gold-1:
     location: world,5017,64,5041
     vault: 21
     owned_variable: vaultGold1
-    price: { currency: bankGold, amount: 1, label: Gold }
+    price: { unit: gold, amount: 1 }
   gold-2:
     location: world,5017,64,5040
     vault: 22
     owned_variable: vaultGold2
-    price: { currency: bankGold, amount: 5, label: Gold }
+    price: { unit: gold, amount: 5 }
   gold-3:
     location: world,5017,65,5041
     vault: 23
     owned_variable: vaultGold3
-    price: { currency: bankGold, amount: 25, label: Gold }
+    price: { unit: gold, amount: 25 }
   gold-4:
     location: world,5017,65,5040
     vault: 24
     owned_variable: vaultGold4
-    price: { currency: bankGold, amount: 100, label: Gold }
+    price: { unit: gold, amount: 100 }
   gold-5:
     location: world,5017,66,5041
     vault: 25
     owned_variable: vaultGold5
-    price: { currency: bankGold, amount: 500, label: Gold }
+    price: { unit: gold, amount: 500 }
   gold-6:
     location: world,5017,66,5040
     vault: 26
     owned_variable: vaultGold6
-    price: { currency: bankGold, amount: 2500, label: Gold }
+    price: { unit: gold, amount: 2500 }
   gold-7:
     location: world,5017,67,5041
     vault: 27
     owned_variable: vaultGold7
-    price: { currency: bankGold, amount: 10000, label: Gold }
+    price: { unit: gold, amount: 10000 }
   gold-8:
     location: world,5017,67,5040
     vault: 28
     owned_variable: vaultGold8
-    price: { currency: bankGold, amount: 55555, label: Gold }
+    price: { unit: gold, amount: 55555 }
   # Existing skill "Vault Master": chest N needs rank N.
   skill-1:
     location: world,5017,68,5045
@@ -185,8 +186,8 @@ messages:
   not_available: "&7This &6Vault &7isn't available yet."
   # Vault number above the player's sneakyvaults.max.<n>, or no sneakyvaults.slots.<size>
   missing: "&cCould not find your player vault!"
-  # Bank variables not loaded on this server yet
-  not_loaded: "&cYour bank is still loading. Try again in a moment."
+  # The player's vault variables (owned_variable) not loaded on this server yet
+  not_loaded: "&cYour vaults are still loading. Try again in a moment."
 
 # Toasts (too poor, requirement). item_model: a namespaced item model id, or '' for the material's own look.
 toast_icon:
@@ -198,7 +199,7 @@ sounds:
   buy: { sound: lom:buy, volume: 0.4, pitch: 1.0 }
   fail: { sound: lom:fail_wrong, volume: 0.4, pitch: 1.0 }
 
-# The "Buy Vault?" menu: one row (slots 0-8). Lore and names may use {price} and {currency}.
+# The "Buy Vault?" menu: one row (slots 0-8). Lore and names may use {price} (the price after the discount, "1 Gold, 5 Silver").
 # item_model: a namespaced item model id ('' for the material's own look). An item with no name and no lore
 # has its tooltip hidden. background is left out while its slot is -1.
 menu:
@@ -213,8 +214,8 @@ menu:
     item_model: lom:invisible
     name: "&aYes"
     lore:
-      - "&eRequires &6{price} {currency}&e!"
-      - "&eMoney must be in bank!"
+      - "&eRequires &6{price}&e!"
+      - "&ePaid from carried coins, then your wallet."
   cancel:
     slot: 5
     material: RABBIT_FOOT

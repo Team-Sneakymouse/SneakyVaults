@@ -14,10 +14,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WallConfigTest {
 
+    private static final WallConfig.Units UNITS = new FakeEconomy()::price;
+
     private static WallConfig parse(String yaml) throws InvalidConfigurationException {
         YamlConfiguration config = new YamlConfiguration();
         config.loadFromString(yaml);
-        return WallConfig.parse(config);
+        return WallConfig.parse(config, UNITS);
     }
 
     @Test
@@ -27,7 +29,7 @@ class WallConfigTest {
             assertNotNull(in);
             config.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
-        WallConfig wall = WallConfig.parse(config);
+        WallConfig wall = WallConfig.parse(config, UNITS);
         assertEquals(java.util.List.of(), wall.errors());
         assertFalse(wall.enabled(), "ships disabled until the MagicSpells spells are removed");
         assertEquals("skillTradingTier4A", wall.discountVariable());
@@ -49,9 +51,13 @@ class WallConfigTest {
         assertEquals(64, penny1.y());
         assertEquals(5045, penny1.z());
         assertEquals("vaultPenny1", penny1.ownedVariable());
-        assertEquals(new WallChest.Price("bankPenny", 100, "Pennies"), penny1.price());
-        assertEquals(1000000000L, wall.chests().get("penny-8").price().amount());
-        assertEquals(new WallChest.Price("bankGold", 55555, "Gold"), wall.chests().get("gold-8").price());
+        // Today's prices, as one amount of coin of the same worth: a penny is 1, a silver 50, a gold 2500.
+        assertEquals(coin(100), penny1.price().after(0));
+        assertEquals(coin(1_000_000_000L), wall.chests().get("penny-8").price().after(0));
+        assertEquals(coin(25 * 50), wall.chests().get("silver-1").price().after(0));
+        assertEquals(coin(1_000_000L * 50), wall.chests().get("silver-8").price().after(0));
+        assertEquals(coin(2500), wall.chests().get("gold-1").price().after(0));
+        assertEquals(coin(55555L * 2500), wall.chests().get("gold-8").price().after(0));
         assertEquals(28, wall.chests().get("gold-8").vault());
 
         WallChest skill6 = wall.chests().get("skill-6");
@@ -61,6 +67,10 @@ class WallConfigTest {
         assertNull(skill6.price());
         assertEquals(68, skill6.y());
         assertEquals(5040, skill6.z());
+    }
+
+    private static com.sneakyeconomy.api.money.Money coin(long units) {
+        return FakeEconomy.COIN.amount(units);
     }
 
     @Test
@@ -73,13 +83,15 @@ class WallConfigTest {
                   zeroVault: { location: 'world,1,2,4', vault: 0 }
                   sameSpot: { location: 'world,1,2,3', vault: 4 }
                   sameVault: { location: 'world,9,9,9', vault: 1 }
-                  priceNoFlag: { location: 'world,1,2,5', vault: 5, price: { currency: bankPenny, amount: 10 } }
+                  priceNoFlag: { location: 'world,1,2,5', vault: 5, price: { unit: penny, amount: 10 } }
                   flagNoPrice: { location: 'world,1,2,6', vault: 6, owned_variable: x }
-                  paidExisting: { location: 'world,1,2,7', vault: 7, owned_variable: x, existing_only: true, price: { currency: bankPenny, amount: 1 } }
+                  paidExisting: { location: 'world,1,2,7', vault: 7, owned_variable: x, existing_only: true, price: { unit: penny, amount: 1 } }
+                  oldCurrency: { location: 'world,1,2,9', vault: 9, owned_variable: y, price: { currency: bankPenny, amount: 1 } }
+                  unknownUnit: { location: 'world,1,2,10', vault: 10, owned_variable: z, price: { unit: dragoncoin, amount: 1 } }
                   noRequirementVar: { location: 'world,1,2,8', vault: 8, requires: { min: 2 } }
                 """);
         assertEquals(Set.of("ok"), wall.chests().keySet());
-        assertEquals(9, wall.errors().size(), wall.errors().toString());
+        assertEquals(11, wall.errors().size(), wall.errors().toString());
     }
 
     @Test
@@ -107,7 +119,7 @@ class WallConfigTest {
 
     @Test
     void emptyConfigIsDisabledWithDefaults() {
-        WallConfig wall = WallConfig.parse(null);
+        WallConfig wall = WallConfig.empty();
         assertFalse(wall.enabled());
         assertTrue(wall.chests().isEmpty());
         assertNull(wall.discountVariable());

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class WallRulesTest {
 
-    private static final WallChest.Price PRICE = new WallChest.Price("bankPenny", 100, "Pennies");
+    private static final WallChest.Price PRICE = new WallChest.Price(FakeEconomy.COIN.amount(1), 100);
     private static final WallChest.Requirement SKILL = new WallChest.Requirement("skillExistingTier7A", 3, "");
 
     private static WallChest chest(WallChest.Price price, WallChest.Requirement requires, boolean existingOnly) {
@@ -66,6 +66,16 @@ class WallRulesTest {
         assertEquals(55000, WallRules.price(55555, 1)); // 54999.45 rounds up
         assertEquals(1, WallRules.price(1, 50));
         assertEquals(0, WallRules.price(1, 100));
+    }
+
+    /** The discount rounds up to a whole unit of the chest's price, as it did when the price was paid in that unit. */
+    @Test
+    void discountRoundsUpInTheChestsUnit() {
+        WallChest.Price oneGold = new WallChest.Price(FakeEconomy.COIN.amount(2500), 1);
+        assertEquals(FakeEconomy.COIN.amount(2500), oneGold.after(50));
+        WallChest.Price silver25 = new WallChest.Price(FakeEconomy.COIN.amount(50), 25);
+        assertEquals(FakeEconomy.COIN.amount(22 * 50), silver25.after(15)); // 21.25 silver rounds up to 22
+        assertEquals(FakeEconomy.COIN.amount(0), silver25.after(100));
     }
 
     @Test
