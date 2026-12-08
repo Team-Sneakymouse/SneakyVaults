@@ -216,7 +216,7 @@ menu:
     name: "&aYes"
     lore:
       - "&eRequires &6{price} {currency}&e!"
-      - "&eMoney must be in bank!"
+      - "&ePaid from carried coins, then your wallet!"
   cancel:
     slot: 5
     material: RABBIT_FOOT
