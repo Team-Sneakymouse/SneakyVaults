@@ -90,7 +90,7 @@ public record WallConfig(
                 menuSection.getString("title", "&6Buy Vault?"),
                 menuItem(section(menuSection, "background"), -1, "AIR", "", List.of()),
                 menuItem(section(menuSection, "confirm"), 3, "LIME_STAINED_GLASS_PANE", "&aUnlock Vault?",
-                        List.of("&eRequires &6{price} {currency}&e!", "&eMoney must be in bank!")),
+                        List.of("&eRequires &6{price} {currency}&e!", "&ePaid from carried coins, then your wallet!")),
                 menuItem(section(menuSection, "cancel"), 5, "RED_STAINED_GLASS_PANE", "&cNo", List.of())
         );
         if(menu.confirm().slot() < 0 || menu.cancel().slot() < 0 || menu.confirm().slot() == menu.cancel().slot()) {
