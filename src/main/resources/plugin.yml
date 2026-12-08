@@ -4,6 +4,7 @@ name: SneakyVaults
 api-version: '26.2'
 depend:
   - SneakyUtils
+  - SneakyEconomy
 softdepend:
   - CoreProtect
   - SneakyCharacterManager

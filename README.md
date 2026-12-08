@@ -1,6 +1,6 @@
 # SneakyVaults
 
-Paper plugin for item vaults. Needs SneakyUtils; SneakyCharacterManager is needed for character and business vaults, SneakyVariables for the vault wall, and CoreProtect (optional) logs vault clicks.
+Paper plugin for item vaults. Needs SneakyUtils and SneakyEconomy; SneakyCharacterManager is needed for character and business vaults, SneakyVariables for the vault wall, and CoreProtect (optional) logs vault clicks.
 
 ## Vault types
 
