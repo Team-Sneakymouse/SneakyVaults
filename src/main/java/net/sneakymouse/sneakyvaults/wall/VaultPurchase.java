@@ -41,8 +41,8 @@ final class VaultPurchase {
         /** They had enough but the economy refused the transfer: nothing taken, nothing granted. */
         record Refused(Posted why) implements Outcome {}
 
-        /** The player wears no character: nothing taken, nothing granted. */
-        record NoCharacter() implements Outcome {}
+        /** The player wears no character (why: what the counter threw): nothing taken, nothing granted. */
+        record NoCharacter(IllegalStateException why) implements Outcome {}
 
         /** The economy threw (not enabled, or anything else): nothing taken, nothing granted. */
         record Failed(RuntimeException error) implements Outcome {}
@@ -69,7 +69,7 @@ final class VaultPurchase {
         try {
             paid = counter.charge(Charge.of(player, price, SINK, REASON));
         } catch(IllegalStateException e) { // the counter's answer for a player who wears no character
-            return new Outcome.NoCharacter();
+            return new Outcome.NoCharacter(e);
         } catch(RuntimeException e) {
             return new Outcome.Failed(e);
         }

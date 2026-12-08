@@ -318,6 +318,8 @@ public final class VaultWall implements Listener {
                 send(player, REFUSED);
             }
             case VaultPurchase.Outcome.NoCharacter n -> {
+                // logged with what the counter said, so another cause of the same exception is not hidden
+                SneakyVaults.LOGGER.info(who + " could not buy " + what + ": " + n.why().getMessage());
                 play(player, config.failSound());
                 send(player, NO_CHARACTER);
             }
