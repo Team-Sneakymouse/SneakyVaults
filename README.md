@@ -1,6 +1,6 @@
 # SneakyVaults
 
-Paper plugin for item vaults. Needs SneakyUtils; SneakyCharacterManager is needed for character and business vaults, SneakyVariables for the vault wall, and CoreProtect (optional) logs vault clicks.
+Paper plugin for item vaults. Needs SneakyUtils and SneakyEconomy; SneakyCharacterManager is needed for character and business vaults, SneakyVariables for the vault wall, and CoreProtect (optional) logs vault clicks.
 
 ## Vault types
 
@@ -18,11 +18,14 @@ Paper plugin for item vaults. Needs SneakyUtils; SneakyCharacterManager is neede
 
 ## Vault wall
 
-The bank's wall of chests (formerly MagicSpells `spells-city-vaults.yml`), configured in `plugins/SneakyVaults/vault-wall.yml`. Right-clicking a configured block opens that player's global vault. If the vault hasn't been bought yet, a "Buy Vault?" menu offers it for the configured price, paid from a bank variable. Chests can instead require a variable at a minimum (Vault Master rank), be free, or be `existing_only`: open only for players who already have saved data in that vault, and never make a new one.
+The bank's wall of chests (formerly MagicSpells `spells-city-vaults.yml`), configured in `plugins/SneakyVaults/vault-wall.yml`. Right-clicking a configured block opens that player's global vault. If the vault hasn't been bought yet, a "Buy Vault?" menu offers it for the configured price, paid through SneakyEconomy. Chests can instead require a variable at a minimum (Vault Master rank), be free, or be `existing_only`: open only for players who already have saved data in that vault, and never make a new one.
 
-- Ships with `enabled: false` and the 31 live chests (vaults 1-8, 11-18, 21-28 bought with `bankPenny`/`bankSilver`/`bankGold`, 31-36 for Vault Master 1-6, 54 free). Turn it on only once the MagicSpells wall spells and `statTrading-vaultDiscount` are gone, or both answer the same click.
-- Ownership is kept in the existing SneakyVariables player variables (`vaultPenny1`, `vaultSilver1`, ...), which SneakyVaults defines (0/1). The variables named in `requires` and `discount_variable` are defined too, so their stored values stay readable. Bank variables are not defined here; a purchase is refused while its currency is undefined or the player's variables are still loading.
-- Price paid: `ceil(amount * (100 - discount) / 100)`, discount being `discount_variable` as a whole percentage (0-100).
+- Ships with `enabled: false` and the 31 live chests (vaults 1-8, 11-18, 21-28 priced in pennies, silver and gold, 31-36 for Vault Master 1-6, 54 free). Turn it on only once the MagicSpells wall spells and `statTrading-vaultDiscount` are gone, or both answer the same click.
+- A price is `{ currency: bankPenny|bankSilver|bankGold, amount: N, label: <name in the menu> }`, the form the bank-variable wall used: N pennies, silver or gold, worth what the economy's coin currency says (1, 50 and 2500 base units), so each vault costs what it cost when it was paid from `bankPenny`/`bankSilver`/`bankGold`. The names only say which coin; no bank variable is read. The menu shows the price as before, in the chest's own coin: `{price}` is the amount after the discount and `{currency}` the label ("100 Pennies", "25 Silver").
+- Paying is `Counter.charge` into `world/sneakyvaults:vault` (reason `sneakyvaults:vault`): carried coins and notes first, then the wallet of the character the player wears. The bank does not pay. Not enough, a player wearing no character, or an economy that refuses or throws: nothing is taken, the vault stays unbought, and the player is told (refusals and errors are logged). The vault is granted only after the charge went through; if the ownership flag then does not take, the payment is refunded (`sneakyvaults:vault-refund`, carried coins come back as wallet money) and the player is told once the refund has answered.
+- The wall stands at the bank, but a vault is paid like every price (statement 77 of the economy's understanding): the bank never pays here.
+- Ownership is kept in the existing SneakyVariables player variables (`vaultPenny1`, `vaultSilver1`, ...), which SneakyVaults defines (0/1). The variables named in `requires` and `discount_variable` are defined too, so their stored values stay readable. A purchase is not started while the player's variables are still loading. The click, the ownership check, the charge and the grant run on the server thread in one go, so one vault can't be bought twice.
+- Price paid: `ceil(amount * (100 - discount) / 100)` of the chest's unit, discount being `discount_variable` as a whole percentage (0-100), as the old Trading "Vault Discount" spell computed it. The rounding stays in the chest's unit (Gold 1 at 50% is still 1 gold).
 - Opening still goes through the normal vault limits: `sneakyvaults.max.<n>` and `sneakyvaults.slots.<size>`. The wall does not need `sneakyvaults.openvault`.
 - Without SneakyVariables the wall stays off; the rest of the plugin works as before.
 - `/vaultwall reload|list [player]|grant <player> <chest>|reset <player> <chest|all>` (`sneakyvaults.admin.vaultwall`). `grant` and `reset` set the ownership variable of an online player; `list <player>` shows what they own and what they would pay.

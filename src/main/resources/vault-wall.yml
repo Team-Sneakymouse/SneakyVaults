@@ -6,13 +6,15 @@
 enabled: false
 
 # Price discount in percent (a whole number from 0 to 100) read from this player variable. '' for none.
-# Price paid = ceil(amount * (100 - discount) / 100), as the old Trading "Vault Discount" spell computed it.
+# Price paid = ceil(amount * (100 - discount) / 100) of the chest's coin, as the old Trading "Vault Discount" spell computed it.
 discount_variable: skillTradingTier4A
 
 # Chests, by id (used by /vaultwall grant|reset):
 #   location: world,x,y,z of the block to click
 #   vault: the global vault number it opens. Opening still needs sneakyvaults.max.<n> and sneakyvaults.slots.<size>.
-#   price: { currency: <bank variable>, amount: <number>, label: <name in the menu> }
+#   price: { currency: bankPenny|bankSilver|bankGold, amount: <number>, label: <name in the menu> }
+#     that many pennies, silver or gold, paid through SneakyEconomy: carried coins and notes first, then the wallet
+#     of the character the player wears. The currency names only say which coin; no bank variable is read.
 #     with owned_variable: the player variable (0/1) that remembers the purchase. SneakyVaults defines it.
 #   requires: { variable: <player variable>, min: <number>, message: <toast text> }  checked before anything else.
 #   existing_only: true  opens only a vault the player already has saved data for; nobody gets a new one.
@@ -185,7 +187,7 @@ messages:
   not_available: "&7This &6Vault &7isn't available yet."
   # Vault number above the player's sneakyvaults.max.<n>, or no sneakyvaults.slots.<size>
   missing: "&cCould not find your player vault!"
-  # Bank variables not loaded on this server yet
+  # The player's vault variables (owned_variable) not loaded on this server yet
   not_loaded: "&cYour bank is still loading. Try again in a moment."
 
 # Toasts (too poor, requirement). item_model: a namespaced item model id, or '' for the material's own look.
@@ -214,7 +216,7 @@ menu:
     name: "&aYes"
     lore:
       - "&eRequires &6{price} {currency}&e!"
-      - "&eMoney must be in bank!"
+      - "&ePaid from carried coins, then your wallet!"
   cancel:
     slot: 5
     material: RABBIT_FOOT

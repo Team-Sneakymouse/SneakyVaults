@@ -21,8 +21,5 @@ public interface WallVariables {
 
     double get(Player player, String name);
 
-    /** @return The value after the change. */
-    double add(Player player, String name, double delta);
-
     void set(Player player, String name, double value);
 }

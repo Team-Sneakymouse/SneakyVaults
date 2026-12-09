@@ -69,7 +69,7 @@ public class CommandVaultWall extends CommandAdminBase {
             if(chest.existingOnly()) line.append(" &7existing only");
             if(target != null && chest.price() != null) {
                 line.append(wall.isOwned(target, chest) ? " &aowned" : " &cnot owned")
-                        .append(" &7(pays ").append(wall.priceFor(target, chest)).append(')');
+                        .append(" &7(pays ").append(wall.amountFor(target, chest)).append(')');
             }
             send(sender, line.toString());
         }
