@@ -110,6 +110,22 @@ final class FakeEconomy implements Counter, Currencies {
     @Override public Account own(UUID player, String typeId) { throw new UnsupportedOperationException(); }
     @Override public Money funds(UUID player, Currency currency) { throw new UnsupportedOperationException(); }
     @Override public Quote quote(Charge charge) { throw new UnsupportedOperationException(); }
+
+    @Override
+    public Optional<Shortfall> shortfall(Charge c) {
+        Currency cur = c.price().currency();
+        long carried = cash.getOrDefault(c.player(), 0L), held = get(Account.wallet(worn(c.player())));
+        long missing = c.price().amount() - (c.coins() ? carried : 0) - (c.wallet() ? held : 0);
+        if(missing <= 0) return Optional.empty();
+        return Optional.of(new Shortfall(c.price(), cur.amount(missing),
+            c.coins() ? Optional.of(cur.amount(carried)) : Optional.empty(),
+            c.wallet() ? Optional.of(cur.amount(held)) : Optional.empty(),
+            Optional.of(cur.amount(get(Account.bank(c.player()))))));
+    }
+
+    @Override public Issued issue(UUID by, Money amount, Account from, String reason) { throw new UnsupportedOperationException(); }
+    @Override public Issued issue(UUID by, Map<String, Integer> items, Account from, String reason) { throw new UnsupportedOperationException(); }
+    @Override public Posted retire(UUID by, Map<String, Integer> items, Account to, String reason) { throw new UnsupportedOperationException(); }
     @Override public Posted pay(UUID player, Money amount, Account from, String reason) { throw new UnsupportedOperationException(); }
     @Override public Posted payCoins(UUID player, Money amount, Account from, String reason) { throw new UnsupportedOperationException(); }
     @Override public Issued issue(Money amount, Account from, String reason) { throw new UnsupportedOperationException(); }

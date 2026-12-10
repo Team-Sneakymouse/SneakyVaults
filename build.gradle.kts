@@ -35,7 +35,7 @@ dependencies {
     compileOnly("net.coreprotect:coreprotect:22.4")
     compileOnly("io.github.team-sneakymouse:sneakyutils:2026.11.21-79fd06ca75c3")
     // Required plugin: the vault wall charges its prices through the economy (its jar carries these classes at runtime)
-    compileOnly("io.github.team-sneakymouse:sneakyeconomy-api:2026.12.08-309b0fb5c3e3")
+    compileOnly("io.github.team-sneakymouse:sneakyeconomy-api:2026.12.10-d669acb9b16a")
     // Optional (softdepend): vault-wall ownership, requirement and discount variables, only reached through wall/SneakyVariablesAccess
     compileOnly("io.github.team-sneakymouse:sneakyvariables:2026.11.21-e5dc5f044df7")
     // optional at runtime: SneakyDiagnostics measures the plugin when installed (integration/Probe.java); never bundled
@@ -51,7 +51,7 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:$paperVersion")
     testImplementation("io.github.team-sneakymouse:sneakyutils:2026.11.21-79fd06ca75c3")
     // the vault purchase runs against an in-memory stand-in for the economy
-    testImplementation("io.github.team-sneakymouse:sneakyeconomy-api:2026.12.08-309b0fb5c3e3")
+    testImplementation("io.github.team-sneakymouse:sneakyeconomy-api:2026.12.10-d669acb9b16a")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }

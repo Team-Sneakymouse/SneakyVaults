@@ -10,6 +10,7 @@ import com.sneakyutils.triggers.Triggers;
 import com.sneakyutils.util.TextUtility;
 import com.sneakyutils.util.Toasts;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.sneakymouse.sneakyvaults.SneakyVaults;
 import net.sneakymouse.sneakyvaults.managers.PlayerVaultOpener;
@@ -322,6 +323,7 @@ public final class VaultWall implements Listener {
             case VaultPurchase.Outcome.Short s -> {
                 play(player, config.failSound());
                 toast(player, config.messages().tooPoor());
+                s.lines().forEach(line -> player.sendMessage(line.color(NamedTextColor.GRAY)));
             }
             case VaultPurchase.Outcome.Refused r -> {
                 SneakyVaults.LOGGER.warning("The economy refused " + who + " buying " + what + ": " + r.why());

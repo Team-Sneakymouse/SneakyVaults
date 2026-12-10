@@ -5,9 +5,12 @@ import com.sneakyeconomy.api.Charge;
 import com.sneakyeconomy.api.Counter;
 import com.sneakyeconomy.api.Entry;
 import com.sneakyeconomy.api.Posted;
+import com.sneakyeconomy.api.ShortfallText;
 import com.sneakyeconomy.api.money.Money;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -35,8 +38,11 @@ final class VaultPurchase {
         /** Paid and granted. */
         record Bought() implements Outcome {}
 
-        /** Not enough between carried cash and the wallet: nothing taken, nothing granted. */
-        record Short(Money missing) implements Outcome {}
+        /**
+         * Not enough between carried cash and the wallet: nothing taken, nothing granted. lines: what is missing, what
+         * they carry and hold, and the bank's hint when it could cover it (no colour of its own).
+         */
+        record Short(Money missing, List<Component> lines) implements Outcome {}
 
         /** They had enough but the economy refused the transfer: nothing taken, nothing granted. */
         record Refused(Posted why) implements Outcome {}
@@ -66,15 +72,17 @@ final class VaultPurchase {
             return new Outcome.Failed(e);
         }
         Counter.Paid paid;
+        Charge charge;
         try {
-            paid = counter.charge(Charge.of(player, price, SINK, REASON));
+            charge = Charge.of(player, price, SINK, REASON);
+            paid = counter.charge(charge);
         } catch(IllegalStateException e) { // the counter's answer for a player who wears no character
             return new Outcome.NoCharacter(e);
         } catch(RuntimeException e) {
             return new Outcome.Failed(e);
         }
         if(paid.refused().isPresent()) return new Outcome.Refused(paid.refused().get());
-        if(!paid.paid()) return new Outcome.Short(paid.missing());
+        if(!paid.paid()) return new Outcome.Short(paid.missing(), shortfallLines(counter, charge));
         RuntimeException error = null;
         boolean granted;
         try {
@@ -85,6 +93,15 @@ final class VaultPurchase {
         }
         if(granted) return new Outcome.Bought();
         return new Outcome.NotGranted(paid.entry().map(entry -> refund(counter, entry)), error);
+    }
+
+    /** Why they can't pay: the shortfall text. Empty if the counter can't say. */
+    private static List<Component> shortfallLines(Counter counter, Charge charge) {
+        try {
+            return counter.shortfall(charge).map(ShortfallText::lines).orElse(List.of());
+        } catch(RuntimeException e) {
+            return List.of();
+        }
     }
 
     private static CompletableFuture<Posted> refund(Counter counter, Entry entry) {

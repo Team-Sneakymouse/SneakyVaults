@@ -188,7 +188,7 @@ messages:
   # Vault number above the player's sneakyvaults.max.<n>, or no sneakyvaults.slots.<size>
   missing: "&cCould not find your player vault!"
   # The player's vault variables (owned_variable) not loaded on this server yet
-  not_loaded: "&cYour bank is still loading. Try again in a moment."
+  not_loaded: "&cYour data is still loading. Try again in a moment."
 
 # Toasts (too poor, requirement). item_model: a namespaced item model id, or '' for the material's own look.
 toast_icon:

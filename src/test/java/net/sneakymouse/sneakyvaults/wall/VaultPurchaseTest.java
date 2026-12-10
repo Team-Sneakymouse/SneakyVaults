@@ -70,6 +70,7 @@ class VaultPurchaseTest {
         VaultPurchase.Outcome.Short s = assertInstanceOf(VaultPurchase.Outcome.Short.class, buy(gold(5), true));
 
         assertEquals(gold(1), s.missing());
+        assertEquals(3, s.lines().size()); // what is missing, what they carry and hold, and the bank hint (it holds 100 gold)
         assertFalse(owned.get());
         assertEquals(2 * GOLD, eco.cash.get(KAEL));
         assertEquals(2 * GOLD, eco.get(WALLET));
