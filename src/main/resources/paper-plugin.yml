@@ -18,8 +18,8 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
-    # BEFORE: onDisable closes the open vaults, which puts an item on the cursor back into the inventory. That has to be
-    # done before it saves the characters.
+    # BEFORE: onEnable checks once whether it's on, for character and business vaults. onDisable closes the open vaults,
+    # which puts an item on the cursor back into the inventory. That has to be done before it saves the characters.
     SneakyCharacterManager:
       load: BEFORE
       required: false
