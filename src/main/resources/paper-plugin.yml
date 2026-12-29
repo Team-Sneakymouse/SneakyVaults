@@ -1,0 +1,46 @@
+name: SneakyVaults
+version: '${version}'
+main: net.sneakymouse.sneakyvaults.SneakyVaults
+api-version: '26.2'
+authors:
+  - Bungo
+
+dependencies:
+  server:
+    # BEFORE: onEnable puts the vault wall's click triggers up with it, onDisable takes them down and encodes the open
+    # vaults with it.
+    SneakyUtils:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    # BEFORE: onEnable reads the vault wall's prices in its coins.
+    SneakyEconomy:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    # BEFORE: onDisable closes the open vaults, which puts an item on the cursor back into the inventory. That has to be
+    # done before it saves the characters.
+    SneakyCharacterManager:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # BEFORE: onEnable defines the vault wall's variables, onDisable removes them.
+    SneakyVariables:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # BEFORE: onEnable starts logging vault clicks with it.
+    CoreProtect:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # /searchvault magicitem asks whether it is on each time.
+    SneakyItems:
+      load: OMIT
+      required: false
+      join-classpath: true
+    # integration/Probe joins it whenever it starts, before or after us.
+    SneakyDiagnostics:
+      load: OMIT
+      required: false
+      join-classpath: true

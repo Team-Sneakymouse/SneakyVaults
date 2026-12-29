@@ -36,12 +36,12 @@ dependencies {
     compileOnly("io.github.team-sneakymouse:sneakyutils:2026.11.21-79fd06ca75c3")
     // Required plugin: the vault wall charges its prices through the economy (its jar carries these classes at runtime)
     compileOnly("io.github.team-sneakymouse:sneakyeconomy-api:2026.12.10-d669acb9b16a")
-    // Optional (softdepend): vault-wall ownership, requirement and discount variables, only reached through wall/SneakyVariablesAccess
+    // Optional: vault-wall ownership, requirement and discount variables, only reached through wall/SneakyVariablesAccess
     compileOnly("io.github.team-sneakymouse:sneakyvariables:2026.11.21-e5dc5f044df7")
     // optional at runtime: SneakyDiagnostics measures the plugin when installed (integration/Probe.java); never bundled
     compileOnly("io.github.team-sneakymouse:SneakyDiagnostics-API:2026.10.30-3b422b67e32e")
-    // Optional (softdepend): only reached through integration/
-    // Optional (softdepend): magic-item lookups, only reached through integration/MagicItemHook
+    // Optional: only reached through integration/
+    // Optional: magic-item lookups, only reached through integration/MagicItemHook
     compileOnly("io.github.team-sneakymouse:sneakyitems:2026.11.14-ab23dacd2d06") { isTransitive = false }
     compileOnly("io.github.team-sneakymouse:sneakycharactermanager-paper:2026.10.22-cb1ace342180") {
         exclude(group = "org.jetbrains.kotlin")
@@ -69,7 +69,7 @@ base {
 tasks {
     processResources {
         inputs.property("version", project.version.toString())
-        filesMatching("plugin.yml") {
+        filesMatching("paper-plugin.yml") {
             expand("version" to project.version.toString())
         }
     }
